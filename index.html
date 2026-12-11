@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>디지털 성폭력 예방 방송</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:#eee;font:16px/1.5 "Malgun Gothic",sans-serif;display:flex;flex-direction:column;height:100vh}
+header{padding:10px 18px;display:flex;align-items:center;gap:14px;background:#1d2a5c}
+header h1{font-size:20px;margin:0;flex:1}
+button{font:inherit;padding:8px 16px;border:0;border-radius:6px;background:#fff;color:#1d2a5c;font-weight:700;cursor:pointer}
+main{flex:1;display:flex;min-height:0}
+#stage{flex:1;position:relative;background:#000}
+#stage>*{position:absolute;inset:0;width:100%;height:100%;border:0}
+#cover{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#1d2a5c;z-index:2}
+#cover b{font-size:32px}
+#cover button{font-size:24px;padding:16px 40px}
+ol{width:300px;margin:0;padding:10px;list-style:none;overflow:auto;background:#1a1a1a}
+li{padding:10px 12px;border-radius:6px;margin-bottom:6px;cursor:pointer;background:#262626}
+li.on{background:#2f6bff;color:#fff}
+li small{display:block;opacity:.75}
+@media(max-width:800px){main{flex-direction:column}ol{width:auto;max-height:30vh}}
+</style>
+</head>
+<body>
+<header><h1>디지털 성폭력 예방 · 방송 학습</h1><button id="fs">전체화면</button></header>
+<main>
+  <div id="stage">
+    <div id="yt"></div>
+    <video id="vd" controls playsinline style="display:none"></video>
+    <div id="cover"><b>영상 4편을 순서대로 재생합니다</b><button id="go">▶ 시작</button></div>
+  </div>
+  <ol id="list"></ol>
+</main>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+{
+const L=[
+ {t:"포티!포포! 이것만 꼭 기억해요! 올바른 촬영 포티켓 4가지",s:"교육부 · 1분 40초",yt:"_U_Vv_H9ReE"},
+ {t:"단순한 장난이 범죄가 되는 순간 – 성적 허위영상물(딥페이크 등) 제작 유포 예방",s:"디클(한국양성평등교육진흥원) · 7분 15초",mp4:"https://diclecdn.kigepe.or.kr/kig01/20260311/%EB%B6%99%EC%9E%84.%20%EB%8B%A8%EC%88%9C%ED%95%9C%20%EC%9E%A5%EB%82%9C%EC%9D%B4%20%EB%B2%94%EC%A3%84%EA%B0%80%20%EB%90%98%EB%8A%94%20%EC%88%9C%EA%B0%84.mp4"},
+ {t:"만약 내 친구가 이 상황에 처한다면??",s:"교육부 · 6분 27초",yt:"CeHR_ln_pR8"},
+ {t:"친구를 지키는 시간, 단 1초",s:"교육부 · 11분 04초",yt:"C8BUCYh_iC0"}
+];
+const list=document.getElementById('list'),vd=document.getElementById('vd'),yt=document.getElementById('yt'),cover=document.getElementById('cover');
+list.innerHTML=L.map((x,i)=>`<li data-i="${i}">${i+1}. ${x.t}<small>${x.s}</small></li>`).join('');
+let cur=-1,player=null,ready=false;
+window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{rel:0,playsinline:1},
+  events:{onReady:()=>{ready=true},onStateChange:e=>{if(e.data===0&&L[cur].yt)next()}}});};
+function play(i){
+  if(i>=L.length){cover.querySelector('b').textContent='모든 영상이 끝났습니다';cover.querySelector('button').textContent='↺ 처음부터';cover.style.display='flex';cur=-1;mark();return}
+  cur=i;mark();cover.style.display='none';
+  const x=L[i],f=document.getElementById('yt');
+  if(x.yt){vd.pause();vd.style.display='none';f.style.display='block';
+    if(ready)player.loadVideoById(x.yt);else setTimeout(()=>play(i),500);}
+  else{if(ready)player.stopVideo();f.style.display='none';vd.style.display='block';vd.src=x.mp4;vd.play().catch(()=>{});}
+}
+function next(){play(cur+1)}
+function mark(){list.querySelectorAll('li').forEach((li,j)=>li.classList.toggle('on',j===cur))}
+vd.addEventListener('ended',next);
+list.addEventListener('click',e=>{const li=e.target.closest('li');if(li)play(+li.dataset.i)});
+document.getElementById('go').addEventListener('click',()=>play(0));
+document.getElementById('fs').addEventListener('click',()=>{const s=document.getElementById('stage');document.fullscreenElement?document.exitFullscreen():s.requestFullscreen().catch(()=>{})});
+}
+</script>
+</body>
+</html>
