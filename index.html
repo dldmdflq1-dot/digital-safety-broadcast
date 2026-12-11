@@ -21,19 +21,35 @@ ol{width:300px;margin:0;padding:10px;list-style:none;overflow:auto;background:#1
 li{padding:10px 12px;border-radius:6px;margin-bottom:6px;cursor:pointer;background:#262626}
 li.on{background:#2f6bff;color:#fff}
 li small{display:block;opacity:.75}
+#qr{display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#f4f1ff;color:#222;z-index:3;text-align:center;padding:20px}
+#qr h2{margin:0;font-size:clamp(22px,3.2vw,40px);color:#3b2a8f}
+#qr p{margin:0;font-size:clamp(16px,1.8vw,22px)}
+#qrimg{background:#fff;padding:14px;border-radius:12px;width:min(48vh,60vw);aspect-ratio:1}
+#qrimg svg{width:100%;height:100%;display:block}
+#qr a{color:#2f3fbf;font-size:14px;word-break:break-all;max-width:90%}
+#qrclose{position:absolute;top:14px;right:14px;background:#3b2a8f;color:#fff}
+#qrbtn{background:#ffd84d}
 @media(max-width:800px){main{flex-direction:column}ol{width:auto;max-height:30vh}}
 </style>
 </head>
 <body>
-<header><h1>디지털 성폭력 예방 · 방송 학습</h1><button id="fs">전체화면</button></header>
+<header><h1>디지털 성폭력 예방 · 방송 학습</h1><button id="qrbtn">체험 QR</button><button id="fs">전체화면</button></header>
 <main>
   <div id="stage">
     <div id="yt"></div>
     <video id="vd" controls playsinline style="display:none"></video>
     <div id="cover"><b>영상 4편을 순서대로 재생합니다</b><button id="go">▶ 시작</button></div>
+    <div id="qr">
+      <button id="qrclose">닫기 ✕</button>
+      <h2>딥페이크 성범죄 예방 대응 체험</h2>
+      <p>'우리 모두의 안전, 디지털 시민성' · 휴대폰으로 QR을 찍어 체험해 보세요</p>
+      <div id="qrimg"></div>
+      <a href="https://dicle.kigepe.or.kr/games/890a5c43-54d2-4c1e-bee5-7942ce63f954/index.html" target="_blank" rel="noopener">https://dicle.kigepe.or.kr/games/890a5c43-54d2-4c1e-bee5-7942ce63f954/index.html</a>
+    </div>
   </div>
   <ol id="list"></ol>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
 {
@@ -49,14 +65,23 @@ let cur=-1,player=null,ready=false;
 window.onYouTubeIframeAPIReady=()=>{player=new YT.Player('yt',{width:'100%',height:'100%',playerVars:{rel:0,playsinline:1},
   events:{onReady:()=>{ready=true},onStateChange:e=>{if(e.data===0&&L[cur].yt)next()}}});};
 function play(i){
-  if(i>=L.length){cover.querySelector('b').textContent='모든 영상이 끝났습니다';cover.querySelector('button').textContent='↺ 처음부터';cover.style.display='flex';cur=-1;mark();return}
-  cur=i;mark();cover.style.display='none';
+  if(i>=L.length){cover.querySelector('b').textContent='모든 영상이 끝났습니다';cover.querySelector('button').textContent='↺ 처음부터';cover.style.display='flex';cur=-1;mark();showQR();return}
+  cur=i;mark();cover.style.display='none';qr.style.display='none';
   const x=L[i],f=document.getElementById('yt');
   if(x.yt){vd.pause();vd.style.display='none';f.style.display='block';
     if(ready)player.loadVideoById(x.yt);else setTimeout(()=>play(i),500);}
   else{if(ready)player.stopVideo();f.style.display='none';vd.style.display='block';vd.src=x.mp4;vd.play().catch(()=>{});}
 }
 function next(){play(cur+1)}
+const qr=document.getElementById('qr'),GAME='https://dicle.kigepe.or.kr/games/890a5c43-54d2-4c1e-bee5-7942ce63f954/index.html';
+function showQR(){
+  const box=document.getElementById('qrimg');
+  if(!box.firstChild&&window.qrcode){const q=qrcode(0,'M');q.addData(GAME);q.make();box.innerHTML=q.createSvgTag({cellSize:8,margin:0,scalable:true});}
+  if(cur>=0&&L[cur].yt&&ready)player.pauseVideo();else vd.pause();
+  qr.style.display='flex';
+}
+document.getElementById('qrbtn').addEventListener('click',showQR);
+document.getElementById('qrclose').addEventListener('click',()=>{qr.style.display='none'});
 function mark(){list.querySelectorAll('li').forEach((li,j)=>li.classList.toggle('on',j===cur))}
 vd.addEventListener('ended',next);
 list.addEventListener('click',e=>{const li=e.target.closest('li');if(li)play(+li.dataset.i)});
